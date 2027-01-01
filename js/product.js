@@ -1,96 +1,81 @@
 
-const products = [
-    {
-        id: 1,
-        name: "Oversize T-shirt",
-        price: 650,
-        description: "Базовая oversize футболка.",
-        images: [
-            "https://placehold.co/700x900/252720/b6f23b?text=T-SHIRT"
-        ],
-        sizes: ["S", "M", "L", "XL"]
-    },
-    {
-        id: 2,
-        name: "Basic Hoodie",
-        price: 1250,
-        description: "Удобное худи свободного кроя.",
-        images: [
-            "https://placehold.co/700x900/252720/b6f23b?text=HOODIE"
-        ],
-        sizes: ["S", "M", "L", "XL"]
-    },
-    {
-        id: 3,
-        name: "Streetwear Pants",
-        price: 1100,
-        description: "Широкие streetwear штаны.",
-        images: [
-            "https://placehold.co/700x900/252720/b6f23b?text=PANTS"
-        ],
-        sizes: ["S", "M", "L", "XL"]
-    },
-    {
-        id: 4,
-        name: "Graphic T-shirt",
-        price: 750,
-        description: "Футболка с графическим принтом.",
-        images: [
-            "https://placehold.co/700x900/252720/b6f23b?text=GRAPHIC"
-        ],
-        sizes: ["S", "M", "L"]
-    },
-    {
-        id: 5,
-        name: "Zip Hoodie",
-        price: 1450,
-        description: "Худи на молнии.",
-        images: [
-            "https://placehold.co/700x900/252720/b6f23b?text=ZIP+HOODIE"
-        ],
-        sizes: ["M", "L", "XL"]
-    },
-    {
-        id: 6,
-        name: "Street Cap",
-        price: 450,
-        description: "Streetwear кепка.",
-        images: [
-            "https://placehold.co/700x900/252720/b6f23b?text=CAP"
-        ],
-        sizes: ["S", "M", "L"]
-    }
-];
+const db = window.db;
 
 const params = new URLSearchParams(window.location.search);
-const productId = Number(params.get("id"));
+const productId = params.get("id");
 
-const product = products.find(item => item.id === productId);
+const page = document.querySelector(".product-page");
 
-if (!product) {
-    document.querySelector(".product-page").textContent =
-        "Товар не найден";
-} else {
-    let selectedSize = null;
-    let quantity = 1;
+async function loadProduct() {
+    try {
+        if (!db) {
+            throw new Error("Supabase не подключён");
+        }
 
+        if (!productId) {
+            throw new Error("ID товара не указан");
+        }
+
+        const { data: product, error } = await db
+            .from("products")
+            .select("*")
+            .eq("id", productId)
+            .single();
+
+        if (error) throw error;
+
+        if (!product) {
+            throw new Error("Товар не найден");
+        }
+
+        renderProduct(product);
+
+    } catch (error) {
+        console.error("Ошибка загрузки товара:", error);
+
+        if (page) {
+            page.innerHTML = `
+                <h2>Товар не найден</h2>
+                <p>${error.message}</p>
+                <a href="index.html">Вернуться в магазин</a>
+            `;
+        }
+    }
+}
+
+function renderProduct(product) {
+    const name = document.querySelector("#product-name");
+    const price = document.querySelector("#product-price");
+    const description = document.querySelector("#product-description");
     const mainImage = document.querySelector("#main-image");
     const thumbnails = document.querySelector("#thumbnails");
+    const sizesContainer = document.querySelector("#product-sizes");
 
-    document.querySelector("#product-name").textContent = product.name;
-    document.querySelector("#product-price").textContent =
-        `${product.price} ₴`;
+    if (!name || !price || !description || !mainImage ||
+        !thumbnails || !sizesContainer) {
+        throw new Error("Не найдены элементы product.html");
+    }
 
-    document.querySelector("#product-description").textContent =
-        product.description;
+    name.textContent = product.name;
+    price.textContent = `${product.price} ₴`;
+    description.textContent = product.description || "";
 
-    mainImage.src = product.images[0];
+    const images = product.image ? [product.image] : [];
 
-    product.images.forEach((image, index) => {
+    if (images.length) {
+        mainImage.src = images[0];
+        mainImage.alt = product.name;
+    } else {
+        mainImage.removeAttribute("src");
+    }
+
+    thumbnails.innerHTML = "";
+
+    images.forEach((image, index) => {
         const img = document.createElement("img");
 
         img.src = image;
-        img.alt = `${product.name} photo ${index + 1}`;
+        img.alt = `${product.name} ${index + 1}`;
 
         if (index === 0) img.classList.add("active");
 
@@ -107,11 +92,17 @@ if (!product) {
         thumbnails.appendChild(img);
     });
 
-    const sizesContainer = document.querySelector("#product-sizes");
+    sizesContainer.innerHTML = "";
 
-    product.sizes.forEach(size => {
+    const sizes = product.sizes || ["S", "M", "L", "XL"];
+
+    let selectedSize = null;
+    let quantity = 1;
+
+    sizes.forEach(size => {
         const button = document.createElement("button");
 
+        button.type = "button";
         button.textContent = size;
 
         button.addEventListener("click", () => {
@@ -128,46 +119,66 @@ if (!product) {
     });
 
     const quantityElement = document.querySelector("#quantity");
+    const minus = document.querySelector("#minus");
+    const plus = document.querySelector("#plus");
+    const addButton = document.querySelector("#add-product");
 
-    document.querySelector("#minus").onclick = () => {
-        quantity = Math.max(1, quantity - 1);
-        quantityElement.textContent = quantity;
-    };
+    if (minus) {
+        minus.onclick = () => {
+            quantity = Math.max(1, quantity - 1);
 
-    document.querySelector("#plus").onclick = () => {
-        quantity++;
-        quantityElement.textContent = quantity;
-    };
+            if (quantityElement) {
+                quantityElement.textContent = quantity;
+            }
+        };
+    }
 
-    document.querySelector("#add-product").onclick = () => {
-        if (!selectedSize) {
-            alert("Сначала выбери размер!");
-            return;
-        }
+    if (plus) {
+        plus.onclick = () => {
+            quantity++;
 
-        const cart = JSON.parse(
-            localStorage.getItem("vasabi-cart") || "[]"
-        );
+            if (quantityElement) {
+                quantityElement.textContent = quantity;
+            }
+        };
+    }
 
-        const existing = cart.find(item =>
-            item.id === product.id &&
-            item.size === selectedSize
-        );
+    if (addButton) {
+        addButton.onclick = () => {
+            if (!selectedSize) {
+                alert("Сначала выбери размер!");
+                return;
+            }
 
-        if (existing) {
-            existing.quantity += quantity;
-        } else {
-            cart.push({
-                id: product.id,
-                size: selectedSize,
-                quantity
-            });
-        }
+            const cart = JSON.parse(
+                localStorage.getItem("vasabi-cart") || "[]"
+            );
 
-        localStorage.setItem("vasabi-cart", JSON.stringify(cart));
+            const existing = cart.find(item =>
+                Number(item.id) === Number(product.id) &&
+                item.size === selectedSize
+            );
 
-        alert("Товар добавлен в корзину!");
+            if (existing) {
+                existing.quantity += quantity;
+            } else {
+                cart.push({
+                    id: Number(product.id),
+                    size: selectedSize,
+                    quantity: quantity
+                });
+            }
 
-        window.location.href = "index.html";
-    };
+            localStorage.setItem(
+                "vasabi-cart",
+                JSON.stringify(cart)
+            );
+
+            alert("Товар добавлен в корзину!");
+
+            window.location.href = "index.html";
+        };
+    }
 }
+
+loadProduct();

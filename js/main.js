@@ -1,4 +1,8 @@
 
+// ========================================
+// VASABI.STORE — MAIN.JS
+// ========================================
+
 let products = [];
 
 let cart = JSON.parse(
@@ -10,12 +14,15 @@ let activeCategory = "all";
 const container = document.querySelector("#products");
 const overlay = document.querySelector("#cart-overlay");
 
-// ================================
+// ========================================
 // CART STORAGE
-// ================================
+// ========================================
 
 function saveCart() {
-    localStorage.setItem("vasabi-cart", JSON.stringify(cart));
+    localStorage.setItem(
+        "vasabi-cart",
+        JSON.stringify(cart)
+    );
 }
 
 function normalizeCart() {
@@ -30,9 +37,9 @@ function normalizeCart() {
     saveCart();
 }
 
-// ================================
+// ========================================
 // LOAD PRODUCTS
-// ================================
+// ========================================
 
 async function loadProducts() {
     try {
@@ -47,7 +54,7 @@ async function loadProducts() {
 
         if (error) throw error;
 
-        products = data.map(product => ({
+        products = (data || []).map(product => ({
             ...product,
             id: Number(product.id),
             price: Number(product.price),
@@ -63,24 +70,29 @@ async function loadProducts() {
         console.error("Ошибка загрузки товаров:", error);
 
         if (container) {
-            container.innerHTML =
-                "<p>Не удалось загрузить товары. Обнови страницу.</p>";
+            container.innerHTML = `
+                <p>Не удалось загрузить товары.</p>
+                <button onclick="loadProducts()">Повторить</button>
+            `;
         }
     }
 }
 
-// ================================
+// ========================================
 // RENDER PRODUCTS
-// ================================
+// ========================================
 
 function renderProducts() {
     if (!container) return;
 
-    const search = document.querySelector("#search")?.value
-        .toLowerCase().trim() || "";
+    const search = document.querySelector("#search")
+        ?.value.toLowerCase().trim() || "";
 
-    const size = document.querySelector("#size-filter")?.value || "all";
-    const sort = document.querySelector("#sort")?.value || "default";
+    const size = document.querySelector("#size-filter")
+        ?.value || "all";
+
+    const sort = document.querySelector("#sort")
+        ?.value || "default";
 
     let filtered = products.filter(product => {
         const categoryMatch =
@@ -110,7 +122,8 @@ function renderProducts() {
     const countElement = document.querySelector("#products-count");
 
     if (countElement) {
-        countElement.textContent = `${filtered.length} PRODUCTS`;
+        countElement.textContent =
+            `${filtered.length} PRODUCTS`;
     }
 
     const noProducts = document.querySelector("#no-products");
@@ -122,53 +135,95 @@ function renderProducts() {
 
     filtered.forEach(product => {
         const card = document.createElement("article");
+
         card.className = "product";
 
-        card.innerHTML = `
-            <img
-                class="product-image"
-                src="${product.image || ""}"
-                alt="${product.name}"
-            >
+        // ID товара из Supabase
+        card.dataset.id = product.id;
 
-            <div class="product-info">
-                <h3>${product.name}</h3>
-                <p>${product.price} ₴</p>
-            </div>
+        const image = document.createElement("img");
 
-            <div class="size-label">SELECT SIZE</div>
+        image.className = "product-image";
+        image.src = product.image || "";
+        image.alt = product.name;
+        image.loading = "lazy";
 
-            <div class="size-options">
-                ${product.sizes.map(size => `
-                    <button
-                        type="button"
-                        class="size-btn"
-                        data-size="${size}">
-                        ${size}
-                    </button>
-                `).join("")}
-            </div>
+        const info = document.createElement("div");
+        info.className = "product-info";
 
-            <button
-                type="button"
-                class="shop-btn add-btn"
-                data-id="${product.id}">
-                ADD TO BAG +
-            </button>
-        `;
+        const title = document.createElement("h3");
+        title.textContent = product.name;
+
+        const price = document.createElement("p");
+        price.textContent = `${product.price} ₴`;
+
+        info.append(title, price);
+
+        const sizeLabel = document.createElement("div");
+        sizeLabel.className = "size-label";
+        sizeLabel.textContent = "SELECT SIZE";
+
+        const sizesContainer = document.createElement("div");
+        sizesContainer.className = "size-options";
+
+        product.sizes.forEach(size => {
+            const button = document.createElement("button");
+
+            button.type = "button";
+            button.className = "size-btn";
+            button.dataset.size = size;
+            button.textContent = size;
+
+            sizesContainer.appendChild(button);
+        });
+
+        const addButton = document.createElement("button");
+
+        addButton.type = "button";
+        addButton.className = "shop-btn add-btn";
+        addButton.dataset.id = product.id;
+        addButton.textContent = "ADD TO BAG +";
+
+        card.append(
+            image,
+            info,
+            sizeLabel,
+            sizesContainer,
+            addButton
+        );
 
         container.appendChild(card);
     });
 }
 
-// ================================
+// ========================================
+// OPEN PRODUCT PAGE
+// ========================================
+
+function openProduct(id) {
+    const product = products.find(
+        item => Number(item.id) === Number(id)
+    );
+
+    if (!product) {
+        alert("Товар не найден!");
+        return;
+    }
+
+    window.location.href =
+        `product.html?id=${encodeURIComponent(product.id)}`;
+}
+
+// ========================================
 // ADD TO CART
-// ================================
+// ========================================
 
 function addToCart(id, size) {
     id = Number(id);
 
-    const product = products.find(item => item.id === id);
+    const product = products.find(
+        item => item.id === id
+    );
 
     if (!product) {
         alert("Товар не найден!");
@@ -176,15 +231,16 @@ function addToCart(id, size) {
     }
 
     const item = cart.find(item =>
-        Number(item.id) === id && item.size === size
+        Number(item.id) === id &&
+        item.size === size
     );
 
     if (item) {
         item.quantity++;
     } else {
         cart.push({
-            id: id,
-            size: size,
+            id,
+            size,
             quantity: 1
         });
     }
@@ -192,12 +248,12 @@ function addToCart(id, size) {
     saveCart();
     renderCart();
 
-    console.log("Корзина сохранена:", cart);
+    console.log("Корзина:", cart);
 }
 
-// ================================
+// ========================================
 // CHANGE QUANTITY
-// ================================
+// ========================================
 
 function changeQuantity(id, size, amount) {
     const item = cart.find(item =>
@@ -218,25 +274,29 @@ function changeQuantity(id, size, amount) {
     renderCart();
 }
 
-// ================================
+// ========================================
 // REMOVE FROM CART
-// ================================
+// ========================================
 
 function removeFromCart(id, size) {
     cart = cart.filter(item =>
-        !(Number(item.id) === Number(id) && item.size === size)
+        !(
+            Number(item.id) === Number(id) &&
+            item.size === size
+        )
     );
 
     saveCart();
     renderCart();
 }
 
-// ================================
+// ========================================
 // RENDER CART
-// ================================
+// ========================================
 
 function renderCart() {
-    const itemsContainer = document.querySelector("#cart-items");
+    const itemsContainer =
+        document.querySelector("#cart-items");
 
     if (!itemsContainer) return;
 
@@ -252,60 +312,88 @@ function renderCart() {
 
         if (!product) return;
 
-        total += product.price * item.quantity;
-        count += item.quantity;
+        const quantity = Number(item.quantity) || 1;
+
+        total += product.price * quantity;
+        count += quantity;
 
         const element = document.createElement("div");
         element.className = "cart-item";
 
-        element.innerHTML = `
-            <img
-                src="${product.image || ""}"
-                alt="${product.name}"
-            >
+        const image = document.createElement("img");
 
-            <div class="cart-item-info">
-                <h3>${product.name}</h3>
-                <p>${product.price} ₴</p>
-                <small>SIZE: ${item.size}</small>
+        image.src = product.image || "";
+        image.alt = product.name;
 
-                <div class="quantity">
-                    <button
-                        type="button"
-                        data-action="minus"
-                        data-id="${item.id}"
-                        data-size="${item.size}">−</button>
+        const info = document.createElement("div");
+        info.className = "cart-item-info";
 
-                    <span>${item.quantity}</span>
+        const title = document.createElement("h3");
+        title.textContent = product.name;
 
-                    <button
-                        type="button"
-                        data-action="plus"
-                        data-id="${item.id}"
-                        data-size="${item.size}">+</button>
-                </div>
+        const price = document.createElement("p");
+        price.textContent = `${product.price} ₴`;
 
-                <button
-                    type="button"
-                    class="remove-btn"
-                    data-action="remove"
-                    data-id="${item.id}"
-                    data-size="${item.size}">
-                    REMOVE
-                </button>
-            </div>
-        `;
+        const size = document.createElement("small");
+        size.textContent = `SIZE: ${item.size}`;
+
+        const quantityContainer = document.createElement("div");
+        quantityContainer.className = "quantity";
+
+        const minus = document.createElement("button");
+        minus.type = "button";
+        minus.dataset.action = "minus";
+        minus.dataset.id = item.id;
+        minus.dataset.size = item.size;
+        minus.textContent = "−";
+
+        const quantityText = document.createElement("span");
+        quantityText.textContent = quantity;
+
+        const plus = document.createElement("button");
+        plus.type = "button";
+        plus.dataset.action = "plus";
+        plus.dataset.id = item.id;
+        plus.dataset.size = item.size;
+        plus.textContent = "+";
+
+        quantityContainer.append(
+            minus,
+            quantityText,
+            plus
+        );
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "remove-btn";
+        remove.dataset.action = "remove";
+        remove.dataset.id = item.id;
+        remove.dataset.size = item.size;
+        remove.textContent = "REMOVE";
+
+        info.append(
+            title,
+            price,
+            size,
+            quantityContainer,
+            remove
+        );
+
+        element.append(image, info);
 
         itemsContainer.appendChild(element);
     });
 
-    if (cart.length === 0) {
+    if (count === 0) {
         itemsContainer.innerHTML =
             '<p class="empty-cart">YOUR BAG IS EMPTY.</p>';
     }
 
-    const totalElement = document.querySelector("#cart-total");
-    const countElement = document.querySelector("#cart-count");
+    const totalElement =
+        document.querySelector("#cart-total");
+
+    const countElement =
+        document.querySelector("#cart-count");
 
     if (totalElement) {
         totalElement.textContent = `${total} ₴`;
@@ -316,29 +404,32 @@ function renderCart() {
     }
 }
 
-// ================================
+// ========================================
 // CATEGORY FILTER
-// ================================
+// ========================================
 
-document.querySelector("#categories")?.addEventListener("click", event => {
-    const button = event.target.closest(".category-btn");
+document.querySelector("#categories")
+    ?.addEventListener("click", event => {
 
-    if (!button) return;
+        const button = event.target.closest(".category-btn");
 
-    activeCategory = button.dataset.category;
+        if (!button) return;
 
-    document.querySelectorAll(".category-btn").forEach(item => {
-        item.classList.remove("active");
+        activeCategory = button.dataset.category;
+
+        document.querySelectorAll(".category-btn")
+            .forEach(item => {
+                item.classList.remove("active");
+            });
+
+        button.classList.add("active");
+
+        renderProducts();
     });
 
-    button.classList.add("active");
-
-    renderProducts();
-});
-
-// ================================
+// ========================================
 // SEARCH AND FILTERS
-// ================================
+// ========================================
 
 document.querySelector("#search")
     ?.addEventListener("input", renderProducts);
@@ -349,29 +440,37 @@ document.querySelector("#size-filter")
 document.querySelector("#sort")
     ?.addEventListener("change", renderProducts);
 
-// ================================
-// PRODUCT BUTTONS
-// ================================
+// ========================================
+// PRODUCT CARD EVENTS
+// ========================================
 
 container?.addEventListener("click", event => {
+
+    // Выбор размера
     const sizeButton = event.target.closest(".size-btn");
 
     if (sizeButton) {
         const card = sizeButton.closest(".product");
 
-        card.querySelectorAll(".size-btn").forEach(button => {
-            button.classList.remove("selected");
-        });
+        card.querySelectorAll(".size-btn")
+            .forEach(button => {
+                button.classList.remove("selected");
+            });
 
         sizeButton.classList.add("selected");
+
         return;
     }
 
+    // Добавление в корзину
     const addButton = event.target.closest(".add-btn");
 
     if (addButton) {
         const card = addButton.closest(".product");
-        const selected = card.querySelector(".size-btn.selected");
+
+        const selected = card.querySelector(
+            ".size-btn.selected"
+        );
 
         if (!selected) {
             alert("Сначала выбери размер!");
@@ -379,32 +478,28 @@ container?.addEventListener("click", event => {
         }
 
         addToCart(
-            Number(addButton.dataset.id),
+            addButton.dataset.id,
             selected.dataset.size
         );
 
         return;
     }
 
+    // Переход на страницу товара
     const card = event.target.closest(".product");
 
     if (card) {
-        const product = products.find(p =>
-            p.name === card.querySelector("h3")?.textContent
-        );
-
-        if (product) {
-            window.location.href = `product.html?id=${product.id}`;
-        }
+        openProduct(card.dataset.id);
     }
 });
 
-// ================================
-// CART BUTTONS
-// ================================
+// ========================================
+// CART EVENTS
+// ========================================
 
 document.querySelector("#cart-items")
     ?.addEventListener("click", event => {
+
         const button = event.target.closest("button");
 
         if (!button) return;
@@ -425,17 +520,19 @@ document.querySelector("#cart-items")
         }
     });
 
-// ================================
+// ========================================
 // OPEN / CLOSE CART
-// ================================
+// ========================================
 
-document.querySelector("#open-cart")?.addEventListener("click", () => {
-    overlay?.classList.add("active");
-});
+document.querySelector("#open-cart")
+    ?.addEventListener("click", () => {
+        overlay?.classList.add("active");
+    });
 
-document.querySelector("#close-cart")?.addEventListener("click", () => {
-    overlay?.classList.remove("active");
-});
+document.querySelector("#close-cart")
+    ?.addEventListener("click", () => {
+        overlay?.classList.remove("active");
+    });
 
 overlay?.addEventListener("click", event => {
     if (event.target === overlay) {
@@ -443,23 +540,26 @@ overlay?.addEventListener("click", event => {
     }
 });
 
-// ================================
+// ========================================
 // CHECKOUT
-// ================================
+// ========================================
 
-document.querySelector("#checkout-btn")?.addEventListener("click", () => {
-    if (cart.length === 0) {
-        alert("Your bag is empty!");
-        return;
-    }
+document.querySelector("#checkout-btn")
+    ?.addEventListener("click", () => {
 
-    saveCart();
-    window.location.href = "checkout.html";
-});
+        if (cart.length === 0) {
+            alert("Your bag is empty!");
+            return;
+        }
 
-// ================================
+        saveCart();
+
+        window.location.href = "checkout.html";
+    });
+
+// ========================================
 // INITIALIZATION
-// ================================
+// ========================================
 
 normalizeCart();
 loadProducts();
