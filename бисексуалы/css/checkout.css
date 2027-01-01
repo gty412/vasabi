@@ -1,0 +1,137 @@
+
+.back-link {
+    color: var(--green);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.checkout {
+    padding: 70px 8%;
+    max-width: 1300px;
+    margin: auto;
+}
+
+.checkout-title {
+    margin-bottom: 50px;
+}
+
+.checkout-title h1 {
+    font-size: clamp(45px, 7vw, 75px);
+    font-weight: 900;
+    margin: 15px 0;
+    letter-spacing: -4px;
+}
+
+.checkout-title h1 span {
+    color: var(--green);
+}
+
+.checkout-title p {
+    color: var(--gray);
+}
+
+.checkout-layout {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 60px;
+    align-items: start;
+}
+
+.checkout-section {
+    margin-bottom: 40px;
+}
+
+.checkout-section h2,
+.order-summary h2 {
+    font-size: 14px;
+    margin-bottom: 25px;
+    color: var(--green);
+    letter-spacing: 1px;
+}
+
+.checkout-section label {
+    display: block;
+    font-size: 12px;
+    margin-bottom: 10px;
+    color: #aaa;
+}
+
+.checkout-section input:not([type="radio"]),
+.checkout-section select {
+    width: 100%;
+    padding: 17px;
+    margin-bottom: 22px;
+    background: #1b1c17;
+    border: 1px solid #33352d;
+    color: white;
+    outline: none;
+    font: inherit;
+}
+
+.checkout-section input:focus,
+.checkout-section select:focus {
+    border-color: var(--green);
+}
+
+.payment-option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0;
+    font-size: 14px;
+}
+
+.payment-option input {
+    accent-color: var(--green);
+}
+
+.checkout-submit {
+    width: 100%;
+    padding: 20px;
+    background: var(--green);
+    border: none;
+    font-weight: 900;
+    cursor: pointer;
+}
+
+.order-summary {
+    background: #1b1c17;
+    padding: 30px;
+    position: sticky;
+    top: 20px;
+}
+
+.summary-item {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 0;
+    border-bottom: 1px solid #333;
+    font-size: 13px;
+}
+
+.summary-total {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 25px;
+}
+
+.summary-total strong {
+    color: var(--green);
+}
+
+@media (max-width: 750px) {
+    .checkout {
+        padding: 45px 5%;
+    }
+
+    .checkout-layout {
+        grid-template-columns: 1fr;
+        gap: 35px;
+    }
+
+    .order-summary {
+        position: static;
+    }
+}

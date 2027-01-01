@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>vasabi.store — Streetwear clothing</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <header class="header">
+        <a href="#" class="logo">vasabi<span>.</span>store</a>
+
+        <nav class="nav">
+            <a href="#home">Главная</a>
+            <a href="#catalog">Каталог</a>
+            <a href="#about">О нас</a>
+        </nav>
+
+        <button class="cart-btn" id="open-cart">
+            BAG <span id="cart-count">0</span>
+        </button>
+    </header>
+
+    <main>
+        <section class="hero" id="home">
+            <div class="hero-content">
+                <span class="tag">YOUR STYLE. YOUR RULES.</span>
+                <h1>WEAR<br><span>YOUR</span><br>VIBE.</h1>
+                <p>Одежда, которая говорит за тебя.</p>
+                <a href="#catalog" class="shop-btn">SHOP NOW ↗</a>
+            </div>
+
+            <div class="hero-decoration">V.</div>
+        </section>
+
+        
+    <section class="catalog" id="catalog">
+
+        <div class="section-heading">
+            <div>
+                <span class="tag">FIND YOUR STYLE</span>
+                <h2>ALL PRODUCTS<span>.</span></h2>
+            </div>
+            <p>VASABI COLLECTION</p>
+        </div>
+
+        <div class="catalog-controls">
+
+            <div class="categories" id="categories">
+                <button class="category-btn active" data-category="all">ALL</button>
+                <button class="category-btn" data-category="t-shirts">T-SHIRTS</button>
+                <button class="category-btn" data-category="hoodies">HOODIES</button>
+                <button class="category-btn" data-category="pants">PANTS</button>
+                <button class="category-btn" data-category="accessories">ACCESSORIES</button>
+            </div>
+
+            <div class="filters">
+                <input
+                    type="search"
+                    id="search"
+                    placeholder="Search products..."
+                >
+
+                <select id="size-filter">
+                    <option value="all">ALL SIZES</option>
+                    <option value="S">SIZE S</option>
+                    <option value="M">SIZE M</option>
+                    <option value="L">SIZE L</option>
+                    <option value="XL">SIZE XL</option>
+                </select>
+
+                <select id="sort">
+                    <option value="default">SORT BY</option>
+                    <option value="low">PRICE: LOW TO HIGH</option>
+                    <option value="high">PRICE: HIGH TO LOW</option>
+                </select>
+            </div>
+
+        </div>
+
+        <div class="catalog-info">
+            <span id="products-count">0 PRODUCTS</span>
+            <span>VASABI STORE / 2027</span>
+        </div>
+
+        <div class="products" id="products"></div>
+
+        <p id="no-products" class="no-products">
+            NO PRODUCTS FOUND.
+        </p>
+
+    </section>
+
+    </main>
+
+    <footer>
+        <a href="#" class="logo">vasabi<span>.</span>store</a>
+        <p>© 2027 VASABI STORE</p>
+    </footer>
+
+    <div class="cart-overlay" id="cart-overlay">
+        <div class="cart-panel">
+            <div class="cart-header">
+                <h2>YOUR BAG<span>.</span></h2>
+                <button id="close-cart">✕</button>
+            </div>
+
+            <div id="cart-items" class="cart-items"></div>
+
+            <div class="cart-bottom">
+                <div class="cart-total">
+                    <span>TOTAL</span>
+                    <strong id="cart-total">0 ₴</strong>
+                </div>
+
+                <button id="checkout-btn" class="checkout-btn">
+                    CHECKOUT ↗
+                </button>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

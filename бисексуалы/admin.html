@@ -1,0 +1,100 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VASABI — Admin</title>
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+    <header class="header">
+        <a href="index.html" class="logo">vasabi<span>.</span>store</a>
+        <span class="admin-label">ADMIN PANEL</span>
+        <button id="logout-btn" class="logout-btn" hidden>Выйти</button>
+    </header>
+
+    <main>
+        <section id="login-section" class="login-section">
+            <h1>ADMIN LOGIN<span>.</span></h1>
+            <p>Войди в свой аккаунт администратора</p>
+
+            <form id="login-form">
+                <input type="email" id="email" placeholder="Email" required>
+                <input type="password" id="password" placeholder="Пароль" required>
+                <button type="submit">ВОЙТИ</button>
+            </form>
+
+            <p id="login-message" class="message"></p>
+        </section>
+
+        <section id="dashboard" hidden>
+            <div class="dashboard-heading">
+                <div>
+                    <h1>PRODUCTS<span>.</span></h1>
+                    <p>Управление товарами магазина</p>
+                </div>
+                <span id="product-count">0 PRODUCTS</span>
+            </div>
+
+            <section class="editor">
+                <h2 id="form-title">Добавить товар</h2>
+
+                <form id="product-form">
+                    <input type="hidden" id="product-id">
+
+                    <label>Название</label>
+                    <input type="text" id="product-name" required>
+
+                    <label>Цена (грн)</label>
+                    <input type="number" id="product-price" min="1" required>
+
+                    <label>Категория</label>
+                    <select id="product-category" required>
+                        <option value="t-shirts">Футболки</option>
+                        <option value="hoodies">Худи</option>
+                        <option value="pants">Штаны</option>
+                        <option value="accessories">Аксессуары</option>
+                    </select>
+
+                    <label>Фотография товара</label>
+                    <input
+                        type="file"
+                        id="product-image-file"
+                        accept="image/png,image/jpeg,image/webp"
+                    >
+                                    
+                    <img id="image-preview" hidden
+                         style="width:150px; margin-top:10px;">
+                                    
+                    <p>Для нового товара фотография обязательна.</p>
+
+                    <label>Размеры (через запятую)</label>
+                    <input type="text" id="product-sizes" value="S, M, L, XL" required>
+
+                    <label>Описание</label>
+                    <textarea id="product-description"></textarea>
+
+                    <div class="form-buttons">
+                        <button type="submit" id="save-btn">СОХРАНИТЬ ТОВАР</button>
+                        <button type="button" id="cancel-edit" hidden>ОТМЕНА</button>
+                    </div>
+                </form>
+
+                <p id="form-message" class="message"></p>
+            </section>
+
+            <section class="products-section">
+                <h2>ТВОИ ТОВАРЫ</h2>
+                <div id="admin-products" class="admin-products"></div>
+            </section>
+        </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>
+

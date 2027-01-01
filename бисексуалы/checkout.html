@@ -1,0 +1,105 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checkout — vasabi.store</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/checkout.css">
+</head>
+<body>
+
+    <header class="header">
+        <a href="index.html" class="logo">vasabi<span>.</span>store</a>
+        <a href="index.html" class="back-link">← BACK TO STORE</a>
+    </header>
+
+    <main class="checkout">
+        <div class="checkout-title">
+            <span class="tag">ALMOST YOURS</span>
+            <h1>CHECKOUT<span>.</span></h1>
+            <p>Заполни данные для оформления заказа.</p>
+        </div>
+
+        <div class="checkout-layout">
+
+            <form id="order-form">
+
+                <section class="checkout-section">
+                    <h2>01 / CONTACT INFORMATION</h2>
+
+                    <label>Имя и фамилия</label>
+                    <input type="text" name="name"
+                        placeholder="Иван Иванов" required>
+
+                    <label>Номер телефона</label>
+                    <input type="tel" name="phone"
+                        placeholder="+380 XX XXX XX XX"
+                        pattern="\+380[0-9]{9}" required>
+                </section>
+
+                <section class="checkout-section">
+                    <h2>02 / DELIVERY</h2>
+
+                    <label>Способ доставки</label>
+                    <select name="delivery" required>
+                        <option value="Новая почта">Новая почта</option>
+                        <option value="Укрпочта">Укрпочта</option>
+                    </select>
+
+                    <label>Город</label>
+                    <input type="text" name="city"
+                        placeholder="Введите город" required>
+
+                    <label>Отделение или почтомат</label>
+                    <input type="text" name="branch"
+                        placeholder="Номер отделения" required>
+                </section>
+
+                <section class="checkout-section">
+                    <h2>03 / PAYMENT</h2>
+
+                    <label>Способ оплаты</label>
+
+                    <div class="payment-option">
+                        <input type="radio" name="payment"
+                            value="Наложенный платёж"
+                            checked required>
+                        <span>Наложенный платёж</span>
+                    </div>
+
+                    <div class="payment-option">
+                        <input type="radio" name="payment"
+                            value="Оплата на карту">
+                        <span>Оплата на карту</span>
+                    </div>
+                </section>
+
+                <button type="submit" class="checkout-submit">
+                    PLACE ORDER ↗
+                </button>
+
+            </form>
+
+            <aside class="order-summary">
+                <h2>YOUR ORDER</h2>
+
+                <div id="checkout-items"></div>
+
+                <div class="summary-total">
+                    <span>TOTAL</span>
+                    <strong id="checkout-total">0 ₴</strong>
+                </div>
+            </aside>
+
+        </div>
+    </main>
+
+    <script src="js/checkout.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase.js"></script>
+    <script src="js/checkout.js"></script>
+    
+</body>
+</html>
