@@ -589,3 +589,150 @@ footer p {
         font-size: 10px;
     }
 }
+.color-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 10px 0 15px;
+}
+
+.color-btn {
+    width: 27px;
+    height: 27px;
+    border-radius: 50%;
+    border: 2px solid #777;
+    cursor: pointer;
+    outline: 2px solid transparent;
+    outline-offset: 3px;
+    transition: .2s;
+}
+
+.color-btn.selected {
+    outline-color: #b6f23b;
+    transform: scale(1.08);
+}
+
+.card-colors {
+    margin-top: 12px;
+}
+
+.cart-item-info small {
+    display: block;
+    margin: 5px 0;
+}
+
+@media (max-width: 600px) {
+    .color-btn {
+        width: 25px;
+        height: 25px;
+    }
+
+    .color-options {
+        gap: 9px;
+    }
+}
+
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+
+.language-switch {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.lang-btn {
+    padding: 5px 2px;
+    border: none;
+    background: transparent;
+    color: #777;
+    cursor: pointer;
+    font: inherit;
+    transition: .2s;
+}
+
+.lang-btn.active {
+    color: #b6f23b;
+}
+
+.language-switch span {
+    color: #555;
+}
+
+@media (max-width: 600px) {
+    .header-actions {
+        gap: 10px;
+    }
+
+    .language-switch {
+        gap: 4px;
+        font-size: 11px;
+    }
+}
+
+.about {
+    min-height: 430px;
+    padding: 100px 8%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 50px;
+    background: #171813;
+}
+
+.about-content {
+    max-width: 570px;
+}
+
+.about h2 {
+    font-size: clamp(48px, 7vw, 85px);
+    line-height: .95;
+    margin: 25px 0;
+}
+
+.about h2 span {
+    color: #b6f23b;
+}
+
+.about-content p {
+    color: #aaa;
+    line-height: 1.8;
+    margin-bottom: 30px;
+    max-width: 470px;
+}
+
+.about-decoration {
+    text-align: right;
+}
+
+.about-decoration span {
+    display: block;
+    font-size: clamp(100px, 18vw, 230px);
+    font-weight: 900;
+    color: #b6f23b;
+    line-height: 1;
+}
+
+.about-decoration p {
+    color: #777;
+    font-size: 12px;
+    letter-spacing: 4px;
+    margin-top: 12px;
+}
+
+@media (max-width: 700px) {
+    .about {
+        padding: 70px 6%;
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .about-decoration {
+        align-self: flex-end;
+    }
+}

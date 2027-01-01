@@ -1,19 +1,16 @@
 
 const db = window.db;
 
-// Корзина
 let cart = JSON.parse(
     localStorage.getItem("vasabi-cart") || "[]"
 );
 
 let products = [];
 
-// Элементы страницы
 const form = document.querySelector("#checkout-form");
 const itemsContainer = document.querySelector("#checkout-items");
 const totalElement = document.querySelector("#checkout-total");
 
-// Проверка подключения
 if (!db) {
     alert("Supabase не подключён!");
     throw new Error("Supabase connection error");
@@ -23,7 +20,7 @@ if (!form || !itemsContainer || !totalElement) {
     throw new Error("Не найдены элементы checkout.html");
 }
 
-// Получение товаров из Supabase
+// Загрузка товаров
 async function loadCheckout() {
     try {
         if (!cart.length) {
@@ -70,20 +67,32 @@ function renderCheckout() {
         const element = document.createElement("div");
         element.className = "checkout-item";
 
-        element.innerHTML = `
-            <img
-                src="${product.image || ""}"
-                alt="${product.name}"
-                width="90"
-            >
+        const image = document.createElement("img");
+        image.src = product.image || "";
+        image.alt = product.name;
+        image.width = 90;
 
-            <div>
-                <h3>${product.name}</h3>
-                <p>Размер: ${item.size || "M"}</p>
-                <p>Количество: ${quantity}</p>
-                <p>${price} ₴ × ${quantity}</p>
-            </div>
-        `;
+        const info = document.createElement("div");
+
+        const title = document.createElement("h3");
+        title.textContent = product.name;
+
+        const size = document.createElement("p");
+        size.textContent = `Размер: ${item.size || "M"}`;
+
+        const color = document.createElement("p");
+        color.textContent = item.color?.name
+            ? `Цвет: ${item.color.name}`
+            : "Цвет: не выбран";
+
+        const count = document.createElement("p");
+        count.textContent = `Количество: ${quantity}`;
+
+        const cost = document.createElement("p");
+        cost.textContent = `${price} ₴ × ${quantity}`;
+
+        info.append(title, size, color, count, cost);
+        element.append(image, info);
 
         itemsContainer.appendChild(element);
     });
@@ -110,7 +119,6 @@ form.addEventListener("submit", async event => {
     }
 
     try {
-        // Получаем данные покупателя
         const name = document.querySelector("#name").value.trim();
         const phone = document.querySelector("#phone").value.trim();
         const city = document.querySelector("#city").value.trim();
@@ -129,7 +137,6 @@ form.addEventListener("submit", async event => {
             throw new Error("Заполни все поля заказа.");
         }
 
-        // Формируем товары заказа
         const orderItems = [];
         let total = 0;
 
@@ -146,9 +153,17 @@ form.addEventListener("submit", async event => {
             orderItems.push({
                 product_id: product.id,
                 name: product.name,
-                price: price,
+                price,
                 size: item.size || "M",
-                quantity: quantity
+
+                color: item.color
+                    ? {
+                        name: item.color.name,
+                        hex: item.color.hex
+                    }
+                    : null,
+
+                quantity
             });
 
             total += price * quantity;
@@ -158,64 +173,59 @@ form.addEventListener("submit", async event => {
             throw new Error("Не удалось определить товары заказа.");
         }
 
-        // Создаём заказ
         const order = {
             customer_name: name,
-            phone: phone,
-            city: city,
-            delivery: delivery,
-            branch: branch,
+            phone,
+            city,
+            delivery,
+            branch,
             payment: paymentInput.value,
             items: orderItems,
-            total: total,
+            total,
             status: "new"
         };
 
         console.log("Отправляем заказ:", order);
 
-        // Сохраняем заказ в Supabase
+        // Сохраняем заказ
         const { error } = await db
             .from("orders")
             .insert(order);
 
         if (error) throw error;
 
-        console.log("Заказ сохранён в Supabase!");
+        console.log("Заказ сохранён!");
 
-        // Очищаем корзину после сохранения
         localStorage.removeItem("vasabi-cart");
         cart = [];
 
-        // Отправляем уведомление в Telegram
+        // Telegram
         try {
-            console.log("Отправляем заказ в Telegram...");
-
-            const { data: tgData, error: tgError } =
+            const { data, error: tgError } =
                 await db.functions.invoke("telegram-order", {
                     body: order
                 });
 
             if (tgError) {
                 console.error("Ошибка Telegram:", tgError);
+
                 alert(
-                    "Заказ сохранён, но уведомление в Telegram не отправилось. Проверь логи Supabase."
+                    "Заказ сохранён, но уведомление в Telegram не отправилось."
                 );
             } else {
-                console.log("Ответ Telegram:", tgData);
-                alert(
-                    "Заказ успешно оформлен! Уведомление отправлено в Telegram ❤️"
-                );
+                console.log("Telegram:", data);
+
+                alert("Заказ успешно оформлен!");
             }
 
         } catch (telegramError) {
-            console.error("Ошибка отправки в Telegram:", telegramError);
+            console.error(telegramError);
 
             alert(
                 "Заказ сохранён, но Telegram временно недоступен."
             );
         }
 
-        // Переходим на главную
         window.location.href = "index.html";
 
     } catch (error) {
@@ -230,5 +240,4 @@ form.addEventListener("submit", async event => {
     }
 });
 
-// Запуск
 loadCheckout();
