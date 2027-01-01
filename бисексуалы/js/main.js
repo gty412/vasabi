@@ -5,26 +5,42 @@ let cart = JSON.parse(
     localStorage.getItem("vasabi-cart") || "[]"
 );
 
-cart.forEach(item => {
-    if (!item.size) item.size = "M";
-});
-
 let activeCategory = "all";
 
 const container = document.querySelector("#products");
 const overlay = document.querySelector("#cart-overlay");
 
-// SAVE CART
+// ================================
+// CART STORAGE
+// ================================
 
 function saveCart() {
     localStorage.setItem("vasabi-cart", JSON.stringify(cart));
 }
 
-// LOAD PRODUCTS FROM SUPABASE
+function normalizeCart() {
+    cart = cart
+        .filter(item => item && item.id != null)
+        .map(item => ({
+            id: Number(item.id),
+            size: item.size || "M",
+            quantity: Math.max(1, Number(item.quantity) || 1)
+        }));
+
+    saveCart();
+}
+
+// ================================
+// LOAD PRODUCTS
+// ================================
 
 async function loadProducts() {
     try {
-        const { data, error } = await db
+        if (!window.db) {
+            throw new Error("Supabase не подключён");
+        }
+
+        const { data, error } = await window.db
             .from("products")
             .select("*")
             .order("id", { ascending: true });
@@ -34,31 +50,37 @@ async function loadProducts() {
         products = data.map(product => ({
             ...product,
             id: Number(product.id),
+            price: Number(product.price),
             sizes: product.sizes || ["S", "M", "L", "XL"]
         }));
 
         renderProducts();
         renderCart();
 
-        console.log("Товары загружены из Supabase:", products);
+        console.log("Товары загружены:", products);
 
     } catch (error) {
         console.error("Ошибка загрузки товаров:", error);
 
-        container.innerHTML = `
-            <p>Не удалось загрузить товары. Попробуй обновить страницу.</p>
-        `;
+        if (container) {
+            container.innerHTML =
+                "<p>Не удалось загрузить товары. Обнови страницу.</p>";
+        }
     }
 }
 
-// CATALOG
+// ================================
+// RENDER PRODUCTS
+// ================================
 
 function renderProducts() {
-    const search = document.querySelector("#search")
-        .value.toLowerCase().trim();
+    if (!container) return;
 
-    const size = document.querySelector("#size-filter").value;
-    const sort = document.querySelector("#sort").value;
+    const search = document.querySelector("#search")?.value
+        .toLowerCase().trim() || "";
+
+    const size = document.querySelector("#size-filter")?.value || "all";
+    const sort = document.querySelector("#sort")?.value || "default";
 
     let filtered = products.filter(product => {
         const categoryMatch =
@@ -69,7 +91,8 @@ function renderProducts() {
             product.name.toLowerCase().includes(search);
 
         const sizeMatch =
-            size === "all" || product.sizes.includes(size);
+            size === "all" ||
+            product.sizes.includes(size);
 
         return categoryMatch && searchMatch && sizeMatch;
     });
@@ -84,20 +107,29 @@ function renderProducts() {
 
     container.innerHTML = "";
 
-    document.querySelector("#products-count").textContent =
-        `${filtered.length} PRODUCTS`;
+    const countElement = document.querySelector("#products-count");
 
-    document.querySelector("#no-products").style.display =
-        filtered.length === 0 ? "block" : "none";
+    if (countElement) {
+        countElement.textContent = `${filtered.length} PRODUCTS`;
+    }
+
+    const noProducts = document.querySelector("#no-products");
+
+    if (noProducts) {
+        noProducts.style.display =
+            filtered.length === 0 ? "block" : "none";
+    }
 
     filtered.forEach(product => {
         const card = document.createElement("article");
         card.className = "product";
 
         card.innerHTML = `
-            <img class="product-image"
-                src="${product.image}"
-                alt="${product.name}">
+            <img
+                class="product-image"
+                src="${product.image || ""}"
+                alt="${product.name}"
+            >
 
             <div class="product-info">
                 <h3>${product.name}</h3>
@@ -108,14 +140,18 @@ function renderProducts() {
 
             <div class="size-options">
                 ${product.sizes.map(size => `
-                    <button class="size-btn"
+                    <button
+                        type="button"
+                        class="size-btn"
                         data-size="${size}">
                         ${size}
                     </button>
                 `).join("")}
             </div>
 
-            <button class="shop-btn add-btn"
+            <button
+                type="button"
+                class="shop-btn add-btn"
                 data-id="${product.id}">
                 ADD TO BAG +
             </button>
@@ -125,55 +161,48 @@ function renderProducts() {
     });
 }
 
-// CATEGORY FILTER
-
-document.querySelector("#categories")
-    .addEventListener("click", event => {
-        const button = event.target.closest(".category-btn");
-
-        if (!button) return;
-
-        activeCategory = button.dataset.category;
-
-        document.querySelectorAll(".category-btn")
-            .forEach(item => item.classList.remove("active"));
-
-        button.classList.add("active");
-
-        renderProducts();
-    });
-
-// SEARCH AND FILTERS
-
-document.querySelector("#search")
-    .addEventListener("input", renderProducts);
-
-document.querySelector("#size-filter")
-    .addEventListener("change", renderProducts);
-
-document.querySelector("#sort")
-    .addEventListener("change", renderProducts);
-
-// CART
+// ================================
+// ADD TO CART
+// ================================
 
 function addToCart(id, size) {
-    const item = cart.find(product =>
-        product.id === id && product.size === size
+    id = Number(id);
+
+    const product = products.find(item => item.id === id);
+
+    if (!product) {
+        alert("Товар не найден!");
+        return;
+    }
+
+    const item = cart.find(item =>
+        Number(item.id) === id && item.size === size
     );
 
     if (item) {
         item.quantity++;
     } else {
-        cart.push({ id, size, quantity: 1 });
+        cart.push({
+            id: id,
+            size: size,
+            quantity: 1
+        });
     }
 
     saveCart();
     renderCart();
+
+    console.log("Корзина сохранена:", cart);
 }
 
+// ================================
+// CHANGE QUANTITY
+// ================================
+
 function changeQuantity(id, size, amount) {
-    const item = cart.find(product =>
-        product.id === id && product.size === size
+    const item = cart.find(item =>
+        Number(item.id) === Number(id) &&
+        item.size === size
     );
 
     if (!item) return;
@@ -189,17 +218,27 @@ function changeQuantity(id, size, amount) {
     renderCart();
 }
 
+// ================================
+// REMOVE FROM CART
+// ================================
+
 function removeFromCart(id, size) {
-    cart = cart.filter(product =>
-        !(product.id === id && product.size === size)
+    cart = cart.filter(item =>
+        !(Number(item.id) === Number(id) && item.size === size)
     );
 
     saveCart();
     renderCart();
 }
 
+// ================================
+// RENDER CART
+// ================================
+
 function renderCart() {
     const itemsContainer = document.querySelector("#cart-items");
+
+    if (!itemsContainer) return;
 
     itemsContainer.innerHTML = "";
 
@@ -207,7 +246,9 @@ function renderCart() {
     let count = 0;
 
     cart.forEach(item => {
-        const product = products.find(p => p.id === item.id);
+        const product = products.find(
+            p => p.id === Number(item.id)
+        );
 
         if (!product) return;
 
@@ -218,7 +259,10 @@ function renderCart() {
         element.className = "cart-item";
 
         element.innerHTML = `
-            <img src="${product.image}" alt="${product.name}">
+            <img
+                src="${product.image || ""}"
+                alt="${product.name}"
+            >
 
             <div class="cart-item-info">
                 <h3>${product.name}</h3>
@@ -226,18 +270,24 @@ function renderCart() {
                 <small>SIZE: ${item.size}</small>
 
                 <div class="quantity">
-                    <button data-action="minus"
+                    <button
+                        type="button"
+                        data-action="minus"
                         data-id="${item.id}"
                         data-size="${item.size}">−</button>
 
                     <span>${item.quantity}</span>
 
-                    <button data-action="plus"
+                    <button
+                        type="button"
+                        data-action="plus"
                         data-id="${item.id}"
                         data-size="${item.size}">+</button>
                 </div>
 
-                <button class="remove-btn"
+                <button
+                    type="button"
+                    class="remove-btn"
                     data-action="remove"
                     data-id="${item.id}"
                     data-size="${item.size}">
@@ -254,15 +304,56 @@ function renderCart() {
             '<p class="empty-cart">YOUR BAG IS EMPTY.</p>';
     }
 
-    document.querySelector("#cart-total").textContent =
-        `${total} ₴`;
+    const totalElement = document.querySelector("#cart-total");
+    const countElement = document.querySelector("#cart-count");
 
-    document.querySelector("#cart-count").textContent = count;
+    if (totalElement) {
+        totalElement.textContent = `${total} ₴`;
+    }
+
+    if (countElement) {
+        countElement.textContent = count;
+    }
 }
 
-// PRODUCT BUTTONS
+// ================================
+// CATEGORY FILTER
+// ================================
 
-container.addEventListener("click", event => {
+document.querySelector("#categories")?.addEventListener("click", event => {
+    const button = event.target.closest(".category-btn");
+
+    if (!button) return;
+
+    activeCategory = button.dataset.category;
+
+    document.querySelectorAll(".category-btn").forEach(item => {
+        item.classList.remove("active");
+    });
+
+    button.classList.add("active");
+
+    renderProducts();
+});
+
+// ================================
+// SEARCH AND FILTERS
+// ================================
+
+document.querySelector("#search")
+    ?.addEventListener("input", renderProducts);
+
+document.querySelector("#size-filter")
+    ?.addEventListener("change", renderProducts);
+
+document.querySelector("#sort")
+    ?.addEventListener("change", renderProducts);
+
+// ================================
+// PRODUCT BUTTONS
+// ================================
+
+container?.addEventListener("click", event => {
     const sizeButton = event.target.closest(".size-btn");
 
     if (sizeButton) {
@@ -299,7 +390,7 @@ container.addEventListener("click", event => {
 
     if (card) {
         const product = products.find(p =>
-            p.name === card.querySelector("h3").textContent
+            p.name === card.querySelector("h3")?.textContent
         );
 
         if (product) {
@@ -308,10 +399,12 @@ container.addEventListener("click", event => {
     }
 });
 
-// CART EVENTS
+// ================================
+// CART BUTTONS
+// ================================
 
 document.querySelector("#cart-items")
-    .addEventListener("click", event => {
+    ?.addEventListener("click", event => {
         const button = event.target.closest("button");
 
         if (!button) return;
@@ -332,33 +425,41 @@ document.querySelector("#cart-items")
         }
     });
 
-// CART OVERLAY
+// ================================
+// OPEN / CLOSE CART
+// ================================
 
-document.querySelector("#open-cart").onclick = () => {
-    overlay.classList.add("active");
-};
+document.querySelector("#open-cart")?.addEventListener("click", () => {
+    overlay?.classList.add("active");
+});
 
-document.querySelector("#close-cart").onclick = () => {
-    overlay.classList.remove("active");
-};
+document.querySelector("#close-cart")?.addEventListener("click", () => {
+    overlay?.classList.remove("active");
+});
 
-overlay.addEventListener("click", event => {
+overlay?.addEventListener("click", event => {
     if (event.target === overlay) {
         overlay.classList.remove("active");
     }
 });
 
+// ================================
 // CHECKOUT
+// ================================
 
-document.querySelector("#checkout-btn").onclick = () => {
+document.querySelector("#checkout-btn")?.addEventListener("click", () => {
     if (cart.length === 0) {
         alert("Your bag is empty!");
         return;
     }
 
+    saveCart();
     window.location.href = "checkout.html";
-};
+});
 
+// ================================
 // INITIALIZATION
+// ================================
 
+normalizeCart();
 loadProducts();

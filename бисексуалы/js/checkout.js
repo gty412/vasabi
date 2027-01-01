@@ -1,51 +1,59 @@
 
-const cart = JSON.parse(
+const db = window.db;
+
+// Корзина
+let cart = JSON.parse(
     localStorage.getItem("vasabi-cart") || "[]"
 );
 
+let products = [];
+
+// Элементы страницы
+const form = document.querySelector("#checkout-form");
 const itemsContainer = document.querySelector("#checkout-items");
 const totalElement = document.querySelector("#checkout-total");
-const form = document.querySelector("#order-form");
-const submitButton = form.querySelector('[type="submit"]');
 
-var products = [];
-let total = 0;
-let orderItems = [];
-
-// Загружаем товары из Supabase
-
-async function loadCheckout() {
-    if (cart.length === 0) {
-        alert("Корзина пуста!");
-        window.location.href = "index.html";
-        return;
-    }
-
-    itemsContainer.textContent = "Загрузка товаров...";
-
-    const { data, error } = await db
-        .from("products")
-        .select("id, name, price, image");
-
-    if (error) {
-        console.error(error);
-        itemsContainer.textContent =
-            "Не удалось загрузить товары. Обнови страницу.";
-        submitButton.disabled = true;
-        return;
-    }
-
-    products = data;
-
-    renderOrder();
+// Проверка подключения
+if (!db) {
+    alert("Supabase не подключён!");
+    throw new Error("Supabase connection error");
 }
 
-// Формируем список заказа
+if (!form || !itemsContainer || !totalElement) {
+    throw new Error("Не найдены элементы checkout.html");
+}
 
-function renderOrder() {
+// Получение товаров из Supabase
+async function loadCheckout() {
+    try {
+        if (!cart.length) {
+            itemsContainer.innerHTML = "<p>Корзина пуста.</p>";
+            totalElement.textContent = "0 ₴";
+            return;
+        }
+
+        const { data, error } = await db
+            .from("products")
+            .select("*");
+
+        if (error) throw error;
+
+        products = data || [];
+
+        renderCheckout();
+
+    } catch (error) {
+        console.error("Ошибка загрузки товаров:", error);
+        itemsContainer.innerHTML =
+            "<p>Не удалось загрузить товары.</p>";
+    }
+}
+
+// Отображение товаров
+function renderCheckout() {
     itemsContainer.innerHTML = "";
-    total = 0;
-    orderItems = [];
+
+    let total = 0;
 
     cart.forEach(item => {
         const product = products.find(
@@ -54,101 +62,173 @@ function renderOrder() {
 
         if (!product) return;
 
-        const quantity = Math.max(1, Number(item.quantity) || 1);
+        const quantity = Number(item.quantity) || 1;
         const price = Number(product.price);
-        const sum = price * quantity;
 
-        total += sum;
-
-        orderItems.push({
-            product_id: product.id,
-            name: product.name,
-            price,
-            size: item.size || "M",
-            quantity
-        });
+        total += price * quantity;
 
         const element = document.createElement("div");
-        element.className = "summary-item";
+        element.className = "checkout-item";
 
-        const info = document.createElement("span");
-        info.textContent =
-            `${product.name} / ${item.size || "M"} × ${quantity}`;
+        element.innerHTML = `
+            <img
+                src="${product.image || ""}"
+                alt="${product.name}"
+                width="90"
+            >
 
-        const priceElement = document.createElement("strong");
-        priceElement.textContent = `${sum} ₴`;
+            <div>
+                <h3>${product.name}</h3>
+                <p>Размер: ${item.size || "M"}</p>
+                <p>Количество: ${quantity}</p>
+                <p>${price} ₴ × ${quantity}</p>
+            </div>
+        `;
 
-        element.append(info, priceElement);
         itemsContainer.appendChild(element);
     });
-
-    if (orderItems.length === 0) {
-        itemsContainer.textContent =
-            "Товары из корзины больше недоступны.";
-
-        submitButton.disabled = true;
-        return;
-    }
 
     totalElement.textContent = `${total} ₴`;
 }
 
-// Отправляем заказ в Supabase
-
+// Оформление заказа
 form.addEventListener("submit", async event => {
     event.preventDefault();
 
-    if (orderItems.length === 0 || total <= 0) {
-        alert("Нет товаров для оформления заказа.");
+    if (!cart.length) {
+        alert("Корзина пуста!");
         return;
     }
 
-    const formData = new FormData(form);
+    const button = form.querySelector(
+        'button[type="submit"]'
+    );
 
-    const order = {
-        customer_name: formData.get("name").trim(),
-        phone: formData.get("phone").trim(),
-        city: formData.get("city").trim(),
-        delivery: formData.get("delivery"),
-        branch: formData.get("branch").trim(),
-        payment: formData.get("payment"),
-        items: orderItems,
-        total: total,
-        status: "new"
-    };
-
-    submitButton.disabled = true;
-    submitButton.textContent = "SENDING...";
+    if (button) {
+        button.disabled = true;
+        button.textContent = "ОФОРМЛЯЕМ...";
+    }
 
     try {
-        const { data, error } = await db
+        // Получаем данные покупателя
+        const name = document.querySelector("#name").value.trim();
+        const phone = document.querySelector("#phone").value.trim();
+        const city = document.querySelector("#city").value.trim();
+        const delivery = document.querySelector("#delivery").value;
+        const branch = document.querySelector("#branch").value.trim();
+
+        const paymentInput = form.querySelector(
+            'input[name="payment"]:checked'
+        );
+
+        if (!paymentInput) {
+            throw new Error("Выбери способ оплаты.");
+        }
+
+        if (!name || !phone || !city || !delivery || !branch) {
+            throw new Error("Заполни все поля заказа.");
+        }
+
+        // Формируем товары заказа
+        const orderItems = [];
+        let total = 0;
+
+        for (const item of cart) {
+            const product = products.find(
+                p => Number(p.id) === Number(item.id)
+            );
+
+            if (!product) continue;
+
+            const quantity = Number(item.quantity) || 1;
+            const price = Number(product.price);
+
+            orderItems.push({
+                product_id: product.id,
+                name: product.name,
+                price: price,
+                size: item.size || "M",
+                quantity: quantity
+            });
+
+            total += price * quantity;
+        }
+
+        if (!orderItems.length || total <= 0) {
+            throw new Error("Не удалось определить товары заказа.");
+        }
+
+        // Создаём заказ
+        const order = {
+            customer_name: name,
+            phone: phone,
+            city: city,
+            delivery: delivery,
+            branch: branch,
+            payment: paymentInput.value,
+            items: orderItems,
+            total: total,
+            status: "new"
+        };
+
+        console.log("Отправляем заказ:", order);
+
+        // Сохраняем заказ в Supabase
+        const { error } = await db
             .from("orders")
-            .insert(order)
-            .select("id")
-            .single();
+            .insert(order);
 
         if (error) throw error;
 
+        console.log("Заказ сохранён в Supabase!");
+
+        // Очищаем корзину после сохранения
         localStorage.removeItem("vasabi-cart");
+        cart = [];
 
-        alert(
-            `Заказ №${data.id} успешно оформлен! Спасибо за покупку.`
-        );
+        // Отправляем уведомление в Telegram
+        try {
+            console.log("Отправляем заказ в Telegram...");
 
+            const { data: tgData, error: tgError } =
+                await db.functions.invoke("telegram-order", {
+                    body: order
+                });
+
+            if (tgError) {
+                console.error("Ошибка Telegram:", tgError);
+                alert(
+                    "Заказ сохранён, но уведомление в Telegram не отправилось. Проверь логи Supabase."
+                );
+            } else {
+                console.log("Ответ Telegram:", tgData);
+                alert(
+                    "Заказ успешно оформлен! Уведомление отправлено в Telegram ❤️"
+                );
+            }
+
+        } catch (telegramError) {
+            console.error("Ошибка отправки в Telegram:", telegramError);
+
+            alert(
+                "Заказ сохранён, но Telegram временно недоступен."
+            );
+        }
+
+        // Переходим на главную
         window.location.href = "index.html";
 
     } catch (error) {
         console.error("Ошибка оформления заказа:", error);
 
-        alert(
-            "Не удалось оформить заказ. Попробуй ещё раз."
-        );
+        alert("Не удалось оформить заказ: " + error.message);
 
-        submitButton.disabled = false;
-        submitButton.textContent = "PLACE ORDER ↗";
+        if (button) {
+            button.disabled = false;
+            button.textContent = "ОФОРМИТЬ ЗАКАЗ";
+        }
     }
 });
 
 // Запуск
-
 loadCheckout();
